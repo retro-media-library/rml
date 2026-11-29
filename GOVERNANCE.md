@@ -11,8 +11,8 @@
 ## Stewards
 
 - **Until a second maintainer joins:** the founding maintainers act as stewards.
-- **Afterwards:** a steering group with one seat per active P2-or-higher maintainer (a registered
-  publisher, see `spec/trust.md`), plus the registry operator. Decisions by lazy consensus (a proposal
+- **Afterwards:** a steering group with one seat per active registered publisher (or higher
+  conformance class, see `spec/trust.md`), plus the registry operator. Decisions by lazy consensus (a proposal
   passes if no steward objects within 14 days); an objection leads to a vote of the stewards, simple
   majority.
 - Stewards rotate their own representatives; a seat lapses after 12 months without published packs.
