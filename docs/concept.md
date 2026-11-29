@@ -13,10 +13,11 @@ manuals, photos of the objects) so that anyone can verify, understand and run th
 for decades. It has five parts that can be adopted separately:
 
 1. **The pack format (RML 2).** A pack is a plain folder with a YAML description. It always keeps the
-   **originals** (raw captures, bit for bit) and keeps every **restored** and **derived** version in
-   separate trees, joined by a **lineage graph** that records which original each version comes from,
-   which tool, version and parameters made it, how well it verified, and which version an emulator
-   should start by default.
+   **originals** (raw captures, bit for bit) and keeps every **processed** version (restorations,
+   conversions, OCR, thumbnails) in a separate tree, joined by a **lineage graph** that records which
+   original each version comes from, which tool, version and parameters made it, how well it verified, and
+   which version an emulator should start by default. A layer can also be **external**: the pack carries
+   its metadata and SHA-256, and the bytes stay at a source that does not allow copying (section 6.6).
 2. **RMLc, remote media library configurations.** A small YAML document that describes everything
    needed to start a machine exactly as intended (model, settings, attached devices, which layer goes
    into which drive, the view, speed, sound and autostart), validated against the machine description
@@ -60,15 +61,15 @@ accounts, and emulator code. RML packs are data; they never carry code a host ex
 
 | # | Principle |
 |---|---|
-| P1 | **The original is never touched.** Every capture is kept bit for bit, identified by its hash; restorations, conversions and user changes are separate, documented layers. |
-| P2 | **Never lose media.** Nothing published is deleted; superseded material is retired, withdrawn material is hidden with its bytes kept. |
-| P3 | **A hash is the truth; names, versions and URLs are for finding.** Every reference that matters pins a digest. Transports and mirrors are untrusted. |
-| P4 | **Facts, not policy.** A pack states rights and provenance; each host decides access for its users. |
-| P5 | **Data, never code.** A pack carries no executable code for the host; autostart is a closed step vocabulary. |
-| P6 | **Readable without any particular software in fifty years.** Plain folders, Markdown, YAML/JSON, published media formats; the spec, schema and validator stand alone. |
-| P7 | **Federated storage, central discovery.** Bytes live where their maintainer keeps them; one registry says where. Any part can be mirrored and used offline. |
-| P8 | **No key handling for maintainers.** Packs are unsigned; trust in a copy comes from digests and, where wanted, from an attesting host's attestation. |
-| P9 | **Small, independent changes.** A metadata fix is a revision, a new restoration a minor version; nothing needs a coordinated release. |
+| 1 | **The original is never touched.** Every capture is kept bit for bit, identified by its hash; restorations, conversions and user changes are separate, documented layers. Bytes are removed only by a recorded redaction (section 5). |
+| 2 | **Never lose media.** Nothing published is deleted except by a recorded redaction; superseded material is retired, withdrawn material is hidden with its bytes kept. |
+| 3 | **A hash is the truth; names, versions and URLs are for finding.** Every reference that matters pins a digest. Transports and mirrors are untrusted. |
+| 4 | **Facts, not policy.** A pack states rights and provenance; each host decides access for its users. |
+| 5 | **Data, never code.** A pack carries no executable code for the host; autostart is a closed step vocabulary. |
+| 6 | **Readable without any particular software in fifty years.** Plain folders, Markdown, YAML/JSON, published media formats; the spec, schema and validator stand alone. |
+| 7 | **Federated storage, central discovery.** Bytes live where their maintainer keeps them; one registry says where. Any part can be mirrored and used offline. |
+| 8 | **No key handling for maintainers.** Packs are unsigned; trust in a copy comes from digests and, where wanted, from an attesting host's attestation. |
+| 9 | **Small, independent changes.** A metadata fix is a revision, a new restoration a minor version; nothing needs a coordinated release. |
 
 ---
 
@@ -79,12 +80,15 @@ accounts, and emulator code. RML packs are data; they never carry code a host ex
 | **Artefact** | The thing preserved: a tape side, a disk, a ROM chip, a printed manual, a module. A pack may hold several. |
 | **Capture** | One act of reading an artefact into bytes (flux read, tape recording, scan, photo, ROM dump). Its output is an original layer. |
 | **Layer** | One file of a pack, pinned by SHA-256 and size. |
-| **Original / restored / derived layer** | As captured / content recovered from originals by an interpretation (decoded images, restored tapes, cleaned scans) / transformed for convenience without recovering anything (OCR text, thumbnails, conversions). |
+| **Original / processed layer** | As captured or received / anything made from originals by a recorded process (decoded images, restored tapes, cleaned scans, OCR text, thumbnails, conversions); the process kind says which. |
+| **External layer** | A layer whose bytes are not in the repository: the pack records its source URL, SHA-256, size and the source's terms (section 6.6). |
+| **Reference pack** | A pack whose layers are all external (`holding: reference`): metadata only, bytes at the source. |
+| **Redacted layer** | A layer whose bytes were removed for a recorded legal reason; its record stays (section 5). |
 | **Process** | A recorded activity (capture, restoration, derivation, import, assembly) with tools, versions, parameters, agent, date and verification. |
 | **Lineage graph** | Artefacts, layers and processes with their `used` / `generated` edges. |
 | **Default start** | The layer an emulator loads for an artefact on a given machine. |
-| **Pack** | One catalogued unit: a folder with `rml.yaml`. |
-| **Manifest / pack digest** | The canonical `rml.json` of one version and revision / its SHA-256. |
+| **Pack** | One catalogued unit: a folder with `rml.json`. |
+| **Manifest / pack digest** | `rml.json`, the canonical description of one version and revision (the source of truth; `rml.yaml` is optional authoring input) / its SHA-256. |
 | **Version / revision** | Semver of the layer set / a counter of metadata-only edits of one version. |
 | **Namespace** | The publisher part of an id, registered in the registry and controlled through an identity proof. |
 | **RMLc** | Remote media library configuration: a recipe that starts a machine exactly configured (section 9). |
@@ -95,7 +99,8 @@ accounts, and emulator code. RML packs are data; they never carry code a host ex
 | **Attestation** | An attesting host's signed statement about a copy it checked in and serves. |
 | **Unverified source** | A pack started by digest pin without an attestation the host trusts. |
 | **Trust level** | A host's or the registry's classification of a repository (section 11.5). |
-| **Wallet** | A user's list of references (with digest pins) and own configurations and derived media. |
+| **Conformance class** | What a host or publisher implements: archive reader, library reader, runner, curating host; valid, registered or preservation publisher (section 4.3). |
+| **Wallet** | A user's list of references (with digest pins) and own configurations and processed media (written disks, MyDiffs). |
 | **MyDiff** | A user's change to a medium, stored as a diff against a hash-pinned base. |
 | **Adapter** | A translation of an RMLc into an existing emulator's launch form (extension, section 15). |
 
@@ -107,7 +112,7 @@ accounts, and emulator code. RML packs are data; they never carry code a host ex
 
 | Document | Content |
 |---|---|
-| **RML-CORE** | pack folder, `rml.yaml`/`rml.json`, identifiers, versions, artefacts/layers/processes, provenance, rights, compatibility, status lifecycle, canonical JSON and digests |
+| **RML-CORE** | pack folder, `rml.json` (canonical) and the optional `rml.yaml` authoring form, identifiers, versions, artefacts/layers/processes, provenance, rights, compatibility, status lifecycle, canonical JSON and digests |
 | **RML-RUN** | autostart steps, default start, QA checks, the machine adapter interface for emulators |
 | **RML-CONFIG** | RMLc and machine descriptions (section 9) |
 | **RML-LIBRARY** | presentation hints a reader may ignore: shelves, document kinds, visuals, covers, thumbnails |
@@ -121,7 +126,10 @@ accounts, and emulator code. RML packs are data; they never carry code a host ex
 
 ### 4.2 Versioning
 
-- `format: rml/2` in `rml.yaml`. A reader refuses a major it does not know and ignores unknown keys within
+- **`rml.json` is the source of truth.** A pack's description is `rml.json`; the pack digest is computed over it
+  in RFC 8785 canonical JSON. Authors may write `rml.yaml`, but only as input to a builder, which compiles it
+  into `rml.json`; readers and validators never parse YAML, so no two tools can disagree on a value.
+- `format: rml/2` in `rml.json`. A reader refuses a major it does not know and ignores unknown keys within
   a known major. A publisher's own builder may be stricter (refuse unknown keys in its own packs).
 - Minor versions add optional fields, registry entries, step and check kinds; a compiled manifest
   records `spec: "2.<minor>"`, the lowest minor whose features it uses.
@@ -132,19 +140,21 @@ accounts, and emulator code. RML packs are data; they never carry code a host ex
 
 ### 4.3 Conformance
 
-| Level | Name | Requirement |
-|---|---|---|
-| **R0** | Archive reader | verifies every layer's hash and size, reads metadata, lineage and rights, extracts any layer |
-| **R1** | Library reader | R0 plus lists packs from a repository index, shows them, respects `superseded` and `withdrawn` |
-| **R2** | Runner | R1 plus default start, derived media and patches with base/result checks, autostart steps, RMLc application, refusal of unknown required extensions |
-| **R3** | Curating host | R2 plus digest checks against pins and registry observations, check-in, own policy, QA, wallet, mirroring of what it serves; optionally attestation |
-| **P1** | Valid publisher | packs pass the validator at a stated level |
-| **P2** | Registered publisher | P1 plus a registered repository with an identity proof, every object digest-pinned, published versions never changed |
-| **P3** | Preservation publisher | P2 plus originals kept (or an honest reason), complete process records, an independent mirror, a takedown contact |
+Conformance classes are named, not numbered; each includes the one above it.
+
+| Class | Requirement |
+|---|---|
+| **archive reader** | verifies every layer's hash and size, reads metadata, lineage and rights, extracts any layer |
+| **library reader** | archive reader plus lists packs from a repository index, shows them, respects `superseded`, `withdrawn` and `redacted` |
+| **runner** | library reader plus default start, processed media and patches with base/result checks, external layers (section 6.6), autostart steps, RMLc application, refusal of unknown required extensions |
+| **curating host** | runner plus digest checks against pins and registry observations, check-in, own policy, QA, wallet, mirroring of what it serves; optionally attestation |
+| **valid publisher** | packs pass the validator for a stated class |
+| **registered publisher** | valid publisher plus a registered repository with an identity proof, every object digest-pinned, published versions never changed |
+| **preservation publisher** | registered publisher plus originals kept (or an honest reason, or external with source terms), complete process records, an independent mirror, a takedown contact |
 
 ### 4.4 The validator
 
-One reference validator: `rml validate <path|uri> [--level R2|P3] [--profile <name>] [--json]`, as a
+One reference validator: `rml validate <path|uri> [--class runner|preservation-publisher|…] [--profile <name>] [--json]`, as a
 library and a CLI, with a conformance suite of valid and invalid packs, repositories and RMLc with
 expected verdicts. **Format rules** (the spec) are separate from **house profiles** (a publisher's own
 stricter rules), so no maintainer is failed by another's style rules.
@@ -157,28 +167,35 @@ stricter rules), so no maintainer is failed by another's style rules.
   `name`: `<machine-or-family>.<kind>.<slug>`, for example `example/homecomp.disk.word-processor`.
 - **Aliases and moves:** a pack handed to another namespace keeps its old id as an alias; the old
   index publishes a `moved-to` record, confirmed by a registry record.
-- **Versions:** semver of the **layer set** (major: a layer leaves the default set or a default start
-  changes incompatibly; minor: layers added, such as a new restoration; patch: an identical-content
-  repack); `rev` counts metadata-only edits.
+- **Versions:** semver of the **layer set**, which is every layer of the pack that is not retired, in any
+  tree. **major:** a layer is retired, or a start entry changes so that existing MyDiffs need a rebase;
+  **minor:** layers added (such as a new restoration) or a compatible change of a default start;
+  **patch:** packaging only (archive form, paths), every layer hash unchanged; **`rev`:** metadata-only
+  edits. Every (version, rev) is its own immutable manifest, and all revs of one version have the same
+  layer list (the validator and resolvers check it), so a rev can never change bytes.
 - **Digests:** every layer has `sha256` and `size`; digests are also accepted as `sha256:<hex>` so a later
   algorithm can be added in a minor. The **pack digest** is the SHA-256 of the manifest in RFC 8785
   canonical JSON. References are `<id>@<version>` for people and `<id>@sha256:<digest>` for locks; a
   lock always carries the digest.
 - **Status:** `active`; `superseded` (`superseded-by`, still resolvable for existing pins, never offered as
   new); `withdrawn` (`{date, reason-code, notice}`: not listed, not started for new users, bytes kept);
-  layers that leave a version's set are `retired` and stay in earlier manifests. A published version is
+  layers that leave a version's set are `retired` and stay in earlier manifests. **`redacted`**
+  (`{date, reason-code, authority}`): the only way bytes are removed, for a legal reason (takedown,
+  personal data in a photo); a new version records the redaction, the bytes leave every endpoint and
+  mirror, and the layer's hash remains only in the private manifest (section 13.4). A published version is
   immutable; a repository keeps serving it or hands it to a mirror and records `archived-at`. There is no
   unpublish.
 
 ---
 
-## 6. Pack layout: originals, restorations, derivations
+## 6. Pack layout: originals and processed layers
 
 ### 6.1 The trees
 
 ```
-Word Processor 2.0 (1983)/                the pack folder (human title; the id is in rml.yaml)
-  rml.yaml                                the description: artefacts, layers, processes, start
+Word Processor 2.0 (1983)/                the pack folder (human title; the id is in rml.json)
+  rml.json                                the description: artefacts, layers, processes, start
+  rml.yaml                                optional authoring form, compiled into rml.json
   README.md  USAGE.md  CHANGELOG.md       prose (CommonMark; Mermaid allowed)
   original/                               CAPTURES, as received or captured; append-only
     disk-1/                               one folder per artefact
@@ -186,31 +203,33 @@ Word Processor 2.0 (1983)/                the pack folder (human title; the id i
         disk-1.scp                        the as-received bytes, original name kept
       photo-2026-03-01-label/
         label.jpg                         a photo of the object is an original too
-  restored/                               RESTORATIONS: content recovered from originals
+  processed/                              everything made from originals by a recorded process
     disk-1/
-      r1-flux-decode-1.0.0/               one folder per restoration process
+      r1-flux-decode-1.0.0/               one folder per process (here: a restoration)
         disk-1.img
         report.md
       r2-flux-decode-1.2.0/               a later restoration: added, never replacing
-  derived/                                TRANSFORMATIONS that recover nothing new
-    thumbs/  cover/  disk-1/d1-…/         thumbnails, covers, OCR text, conversions, access copies
+      d1-flac-1.4.3/                      a derivation (conversion) of the same artefact
+    thumbs/  cover/                       thumbnails, covers, access copies
   docs/                                   writing ABOUT the pack (notes, essays); never an artefact
   shots/                                  emulator screenshots (evidence of QA runs)
-  patches/                                diffs for derived media
+  patches/                                diffs for processed media
   extra/                                  anything else, hash-pinned
 ```
 
 Rules:
-1. **By what the bytes are**, not by use. The test between restored and derived: would a better tool
-   tomorrow produce a *different* result from the same originals? Yes → restored; no → derived.
-2. **Publications are artefacts.** A scanned manual is `original/manual/…`, its cleaned scan
-   `restored/manual/…`, its OCR text `derived/manual/…`; `docs/` is only for text about the pack.
-3. **Photos of the object are originals**; a drawn face or rendering is derived and labelled.
+1. **Two trees.** `original/` holds bytes as captured or received; `processed/` holds everything a
+   recorded process made from them. Whether a process recovered content (`restoration`) or only
+   transformed it (`derivation`) is said by the process kind, not by the folder.
+2. **Publications are artefacts.** A scanned manual is `original/manual/…`; its cleaned scan and its OCR
+   text are `processed/manual/…`; `docs/` is only for text about the pack.
+3. **Photos of the object are originals**; a drawn face or rendering is processed and labelled.
 4. **One process, one folder**, named `cap-<date>-<source>`, `photo-…`, `r<n>-<tool>-<version>`,
    `d<n>-<tool>-<version>`; process ids are never reused within a pack.
 5. **Append-only originals.** Every later version lists every earlier original layer with the same hash;
-   the validator refuses otherwise. A better capture of the same object is a new capture.
-6. **Restorations accumulate**; an older one becomes `superseded`, and is removed from the current set
+   the validator refuses otherwise, except for a layer with a redaction record (section 5). A better
+   capture of the same object is a new capture.
+6. **Processed layers accumulate**; an older restoration becomes `superseded`, and is removed from the current set
    only by a major version (its bytes stay in the repository).
 
 ### 6.2 The lineage model
@@ -220,23 +239,24 @@ flowchart LR
   A(["artefact disk-1 (physical floppy)"])
   CAP["process cap-…-flux<br/>kind: capture<br/>device: flux reader, 5 revolutions"]
   O1[/"original/disk-1/cap-…/disk-1.scp"/]
-  R1["process r1-flux-decode-1.0.0<br/>verification: partial, 638 of 640 sectors"]
-  R2["process r2-flux-decode-1.2.0<br/>verification: verified, 640 of 640"]
-  L1[/"restored/disk-1/r1-…/disk-1.img"/]
-  L2[/"restored/disk-1/r2-…/disk-1.img"/]
+  P1["process r1-flux-decode-1.0.0<br/>verification: partial, 638 of 640 sectors"]
+  P2["process r2-flux-decode-1.2.0<br/>verification: verified, 640 of 640"]
+  L1[/"processed/disk-1/r1-…/disk-1.img"/]
+  L2[/"processed/disk-1/r2-…/disk-1.img"/]
   A --> CAP --> O1
-  O1 --> R1 --> L1
-  O1 --> R2 --> L2
+  O1 --> P1 --> L1
+  O1 --> P2 --> L2
   L2 -. "start (homecomp)" .-> S(("Start"))
 ```
 
 ```yaml
+# shown in the YAML authoring form for readability; the canonical form is rml.json
 artefacts:
   - { id: disk-1, kind: disk, label: "Program disk", physical: { housing: floppy-525, label-text: "WP 2.0" } }
 layers:
   - { id: disk-1.cap1, tree: original, artefact: disk-1, path: original/disk-1/cap-2026-03-01-flux/disk-1.scp,
       format: scp, form: flux, sha256: "…", size: 21000000, generated-by: cap-2026-03-01-flux }
-  - { id: disk-1.r2.img, tree: restored, artefact: disk-1, path: restored/disk-1/r2-flux-decode-1.2.0/disk-1.img,
+  - { id: disk-1.r2.img, tree: processed, artefact: disk-1, path: processed/disk-1/r2-flux-decode-1.2.0/disk-1.img,
       format: img, role: disk, sha256: "…", size: 163840, generated-by: r2-flux-decode-1.2.0 }
 processes:
   - id: cap-2026-03-01-flux
@@ -272,12 +292,11 @@ start:
 ### 6.3 Honest gaps and re-encodings
 
 - An artefact without any surviving original says `original: unavailable` with `original-reason`; its
-  imported image is a `restored` layer of an `import` process, never an original.
-- A lossless re-encoding of an original (WAV → FLAC, uncompressed → zipped flux) is a **derived** layer
-  with an equivalence proof (`equivalent-to: {layer, by: pcm-sha256 | content-sha256, value}`). **It does
-  not count as the original.** Where the as-received bytes are still at a public source but not in the
-  pack, the artefact says `original: at-source` with the source and its hash, and a later version adds
-  the original.
+  imported image is a processed layer of an `import` process, never an original.
+- A lossless re-encoding of an original (WAV → FLAC, uncompressed → zipped flux) is a processed layer of
+  a `derivation` with an equivalence proof (`equivalent-to: {layer, by: pcm-sha256 | content-sha256,
+  value}`). **It does not count as the original.** Where the as-received bytes are at a source but not in
+  the pack, the original is an **external layer** (section 6.6).
 
 ### 6.4 Default start, re-restoration
 
@@ -290,12 +309,60 @@ start:
 
 ### 6.5 Availability per tree
 
-Originals can be large and can carry other rights than the restored image. A repository declares
-availability per tree (`trees: { original: "auth", restored: "open", derived: "open" }`); a thin mirror
-may omit `original/` blobs and says so. A layer that is not published at all appears in the manifest as
-**a hash without a location** (`availability: restricted`), so lineage stays complete and any holder of a
-copy can verify it; whether even that is shown is the pack's choice (`lineage-visibility: full |
-hide-restricted`). Hosts apply their own policy per tree.
+Originals can be large and can carry other rights than the processed image. A repository declares
+availability per tree (`trees: { original: "auth", processed: "open" }`); a thin mirror may omit
+`original/` blobs and says so. **Restricted layers never appear in an open manifest**: a pack with
+restricted material publishes an open manifest that lists only what is openly published, and its open
+lineage ends there. The full manifest, with every layer and the complete lineage, is served only from
+the private repository (section 13.4) to hosts holding a credential. Hosts apply their own policy per tree.
+
+### 6.6 External layers and reference packs
+
+Some items cannot be held: a ROM pak offered by a source that forbids copying, a disk image on a site
+that allows use but not redistribution. RML still describes them.
+
+```yaml
+sources:
+  - id: src-1
+    name: "Example Software Archive"
+    url: "https://source.example/"
+    operator: "Example Archive Foundation"       # who owns or runs the source
+    description: "A public archive of home-computer software, scanned and dumped by volunteers."
+    offers: "browsing and direct download of each file"    # what the source gives
+    terms:
+      url: "https://source.example/terms"
+      summary: "personal use allowed, no redistribution"   # as the maintainer read it
+      checked: "2026-11-29"
+layers:
+  - id: cart.rom
+    tree: original
+    artefact: cart
+    format: rom
+    role: cartridge
+    location:
+      external: { source: src-1, url: "https://source.example/msx/cart-123.rom" }
+    sha256: "…"
+    size: 32768
+```
+
+- **The source is described**, not only linked: `sources[]` records who runs it (`operator`), what it is
+  (`description`), what it gives (`offers`) and its terms (`url`, a `summary` as the maintainer read it,
+  and the date `checked`). Each external layer names its source. The registry's search shows the source
+  with the pack, and a host shows it to the user before fetching.
+- An external layer has no bytes in the repository, its mirrors or archives; the hash is the contract.
+  A pack whose layers are all external is marked `holding: reference` (metadata only, bytes at the
+  source); packs may mix own and external layers.
+- **Loading in a browser:** the host fetches the bytes directly from the source URL where the source
+  allows it (CORS); otherwise it shows the source link, the user downloads the file there and drops it in,
+  and the host matches it by SHA-256. A host **may also relay** the bytes from the source (stream through
+  without storing); a host that relays is responsible for doing so within the source's terms.
+- **Copies:** whether a fetched external layer is kept on the user's own device is the user's decision;
+  repositories, mirrors and launch kits never contain it.
+- **Drift:** if the bytes at the source no longer match, the host refuses with `digest-mismatch` and shows
+  the source link. The registry's probe re-checks external URLs and marks a mismatch `source-drift`, so the
+  maintainer can publish a new version with the new hash.
+- An external layer counts as kept for the preservation publisher class only together with its recorded
+  source terms; it is not a copy.
 
 ---
 
@@ -318,7 +385,7 @@ rights:
   spdx: null
   holder: "Example Software Ltd."
   class: software                 # software | documentation | firmware | picture | sound
-suggested-access:                 # a suggestion for hosts; never binding
+suggested-access:                 # a suggestion for hosts; never binding; no defaults
   view: anyone
   run: anyone
   download: authorised            # anyone | authenticated | authorised | nobody
@@ -326,7 +393,8 @@ status: active
 ```
 
 - `rights` holds facts; `suggested-access` is the maintainer's suggestion that a host may use to seed its
-  own policy and is free to ignore or tighten.
+  own policy and is free to ignore or tighten. It has no defaults, for originals or anything else: a
+  missing value means unspecified, and the host decides.
 - Compatibility is `machines[]` (with `relation`: `runs-on`, `plugs-into`, `documents`, `requires`,
   `same-family`) and optional `provides` for capability matching.
 - People are named only as published credits; contacts live in the registry.
@@ -351,10 +419,12 @@ An RMLc can only be as precise as the machine it targets. An **emulator project 
 description** per machine (in its own format, mapped to RML-CONFIG's minimal schema): models, variants,
 settings (kind, options, defaults, `apply: live | power-on`, models), attachable devices and the
 connectors they plug into, slots (bus, address, accepted media kinds and formats, hot-swap), speeds,
-views (surfaces, full-screen choices, looks, monitors), the autostart steps it supports, optional
-**open connectors** (section 9.6) and a **safety class** per setting (section 9.4). Ids in a machine
-description are its contract: removing or renaming one is a breaking change for the emulator's machine
-(or it keeps the old id as an alias).
+views (surfaces, full-screen choices, looks, monitors), the autostart steps it supports, and optional
+**open connectors** (section 9.6). Ids in a machine description are not a checked contract: emulator
+projects **should** keep them stable within a major version of the description (and keep a renamed id as
+an alias), but RML does not enforce it across versions. An RMLc is always checked against the concrete
+description version a host selected (section 9.5), so a removed id refuses the RMLc visibly instead of
+breaking it silently.
 
 ### 9.2 The schema
 
@@ -378,7 +448,7 @@ rmlc:
       model: acme80-disk
     variants: {}
     settings: { cpu-card: z80 }
-    devices: { fpu-board: on, speech-board: off }
+    devices: { fpu-board: true, speech-board: false }
     media:
       drive-a: { ref: "rml:example/acme80.disk.dos-2@sha256:…", artefact: disk-1 }
       drive-b: { ref: "rml:example/acme80.disk.basic@sha256:…", artefact: disk-1 }
@@ -403,17 +473,18 @@ bundle of media in slots is an RMLc without settings.
 
 - An RMLc pack is versioned like any pack (a changed setting, layer, view or autostart: minor; another
   target model or major description range: major), with `rev` and digest pins.
+- `target.description` is a semver range within one major of the machine description (an exact pin is
+  optional). The range is a convention that relies on the emulator project keeping ids stable (9.1).
 - The validator checks the schema, the target (range satisfiable, model present), every id and value
-  against the machine description, device and connector exclusivity, media fit (role and format against
-  the slot), safety classes and the step vocabulary; hosts run the same checks before starting.
+  against the machine description version it checks with, device and connector exclusivity, media fit
+  (role and format against the slot) and the step vocabulary; hosts run the same checks before starting,
+  against the version they selected.
 
-### 9.4 Safety classes
+### 9.4 What an RMLc may change
 
-Each setting, variant and device in a machine description carries `rmlc: allowed | ask | never`
-(defaults: hardware, memory, display, input, sound, speed and date `allowed`; anything with effects
-outside the emulated machine, such as networking or pointer capture, `ask`; host file or device access and
-identifiers licensed software keys on `never`). A host asks the user before applying `ask` items and
-refuses `never` items from any RMLc; RMLc from unverified sources are capped at `allowed`.
+RML defines no safety classes in machine descriptions. Which settings and devices an RMLc may change is
+host policy. A host **must** decide what an RMLc from an unverified source (section 11.4) may change, and
+**should** show the user what an RMLc will apply before it starts the machine.
 
 ### 9.5 Applying an RMLc
 
@@ -449,17 +520,20 @@ params }]`). The validator applies the emulator project's graph checks: connecto
 contract major), one device per connector, no overlapping memory or I/O ranges, free interrupt and DMA
 lines, the power budget, legal parameters. Components are **code**, so they are never part of RML: the
 emulator project builds and signs them under its own rules; a host loads only components its emulator
-project vouches for, and refuses unknown ones. How the code arrives (a composed build of the machine
+project vouches for, and refuses unknown ones. A machine may use components from another project's
+component library when the machine's emulator project vouches for that library. How the code arrives (a composed build of the machine
 with the added components, or runtime modules for message-level devices) is the emulator project's
 choice. RMLc from unverified sources may not add components.
 
 ### 9.7 Personal configurations
 
-A user can save the running machine's recipe as a personal RMLc (`rml:user/<account>/rmlc.<name>`,
+A user can save the running machine's recipe as a personal RMLc (`rml:user/<host-id>/<account>/rmlc.<name>`,
+with `<host-id>` the host's registry id, because account names are unique only per host;
 `origin: user`): model, variants, settings in effect, devices, each slot's medium as a reference (a
 library layer by digest, or the user's own disk or MyDiff by wallet reference), view and speed; never
 RAM (a saved state, which an RMLc may reference). It is kept in the wallet, shareable by link or export
-(resolving only what each recipient may see), and never in a public index unless a maintainer publishes it.
+(resolving only what each recipient may see; a host that cannot reach the source host's user store says
+so), and never in a public index unless a maintainer publishes it.
 
 ### 9.8 Links
 
@@ -490,8 +564,8 @@ RAM (a saved state, which an RMLc may reference). It is kept in the wallet, shar
 A pack index lists every version with its manifest digest, status, a summary (title, kind, machines,
 formats, rights class), sizes per tree and tree availability. Everything is **unsigned and
 digest-pinned**: the snapshot pins index files, index files pin manifests, manifests pin layers. A
-client never accepts a lower sequence, nor a published version whose manifest digest differs from the
-one it (or the registry) observed before.
+client never accepts a lower sequence, nor a published (version, rev) whose manifest digest differs from
+the one it (or the registry) observed before. A pack index lists only openly published material (6.5).
 
 ### 10.2 Backends
 
@@ -530,8 +604,9 @@ Where provenance of a copy matters, it comes from an attesting host (11.3).
 ### 11.2 Observations
 
 The registry records, at each harvest, every repository's snapshot digest and sequence, and every pack
-version's manifest digest (`index-observations`, `manifest-observations`). Because published versions are
-immutable, a changed digest for an already-observed version means tampering or an error; resolvers and
+(version, rev)'s manifest digest (`index-observations`, `manifest-observations`). Because each (version,
+rev) is immutable, a changed digest for an already-observed (version, rev) means tampering or an error, and
+so does a new rev whose layer list differs from its version's; resolvers and
 the registry flag it. An unpinned reference resolves only to a version and digest the registry observed.
 
 ### 11.3 Attesting hosts and attestations
@@ -543,7 +618,7 @@ a copy into its own store) may publish an **attestation**:
 { "rml-attestation": 1, "attester": "<host id in the registry>", "id": "example/homecomp.disk.word-processor",
   "version": "2.1.0", "rev": 1, "manifest": "sha256:…", "layers": "sha256:<digest of the layer list>",
   "source": { "repository": "<repo id>", "observed-snapshot": "sha256:…" },
-  "checks": { "validator": "<version>", "level": "R2", "scan": "<scanner and signature date>", "review": "<id>", "qa": "passed" },
+  "checks": { "validator": "<version>", "class": "runner", "scan": "<scanner and signature date>", "review": "<id>", "qa": "passed" },
   "trust": "reviewed", "checked-in": "2026-12-01T10:00:00Z" }
 ```
 
@@ -558,7 +633,7 @@ log) is its choice; a public log is not required.
 
 | Situation | Behaviour of a host |
 |---|---|
-| digest-pinned pack, no attestation the host trusts | may start it only where the host allows third-party sources, with a visible **"Unverified source"** note; RMLc from it are capped at `allowed` settings and may not add components |
+| digest-pinned pack, no attestation the host trusts | may start it only where the host allows third-party sources, with a visible **"Unverified source"** note; what an RMLc from it may change is host policy (9.4); it may not add components |
 | unpinned reference | resolved only to the registry's observed digest, shown before start; refused if the repository serves something else |
 | attested copy from a trusted attesting host | served under the host's policy |
 
@@ -571,9 +646,10 @@ A curating host serves to its general audience only what it has checked in itsel
 | **unknown** | not in the registry, or delisted | — |
 | **registered** | namespace registered with an identity proof, endpoints reachable, observations consistent | the registry |
 | **reviewed** | a curating host reviewed the maintainer's rights posture and a sample of packs | each curating host |
-| **endorsed** | long-standing, preservation-grade (P3), consistent, takedown contact answers | each curating host |
+| **endorsed** | long-standing, preservation publisher class, consistent, takedown contact answers | each curating host |
 
-What each level allows is host policy.
+The registry sets only `registered`; `reviewed` and `endorsed` are each curating host's own judgement and
+may differ between hosts. What each level allows is host policy.
 
 ---
 
@@ -582,7 +658,8 @@ What each level allows is host policy.
 ### 12.1 What it holds
 
 Namespaces (with identity proofs and contacts for takedown), repositories (endpoints per backend,
-mirrors, primary), observations, health (last seen, consistency, error rates), declared policy (rights
+mirrors, primary), observations, health (last seen, consistency, error rates, `source-drift` of external
+layers), declared policy (rights
 posture, content policy accepted, takedown contact), attesting hosts and their public keys, a harvested
 **search index** of openly published pack summaries, and delisting records. It holds no pack bytes,
 no manifests beyond digests and summaries, no credentials, no user data, and no rows of restricted
@@ -606,7 +683,9 @@ erDiagram
 
 ### 12.2 Operation
 
-The source of truth is a public git repository of registry records (one file per namespace, repository
+The **RML Registry** is operated by the `retro-media-library` organisation as static files built by CI,
+and can be handed to a neutral foundation later without changing data or URLs. Its data is CC0 1.0. The
+source of truth is a public git repository of registry records (one file per namespace, repository
 and attesting host), validated in CI and merged automatically when a claim passes its checks; a CI job
 writes the static, **unsigned** `snapshot.json` with a sequence number, served under a neutral name and
 mirrorable by anyone. An optional API proposes changes and serves search.
@@ -629,9 +708,11 @@ mirrorable by anyone. An optional API proposes changes and serves search.
    `/.well-known/rml.json` (RFC 8615), or organisation membership on a code host.
 2. Submit the namespace record (repositories, endpoints, policy declaration, takedown contact).
 3. CI checks: name free and not confusable, proof valid, index reachable and consistent, content policy
-   accepted. Result: `registered`, first observation recorded.
+   accepted. If all checks pass, the record is merged automatically (self-service). Result: `registered`,
+first observation recorded. Higher classes (preservation publisher, attesting host) need a DNS or
+well-known proof.
 
-Reserved names (machine ids, maker names, `rml`, `registry`, `admin`, well-known archives) wait for their
+Reserved names (machine ids, maker names, `rml`, `registry`, `admin`, `user`, well-known archives) wait for their
 holders. Changes use the same proof; a lost identity freezes a record until the stewards decide.
 Disputes are logged records.
 
@@ -639,14 +720,15 @@ Disputes are logged records.
 
 Harvested rows of openly published packs: id, version, digest, title, maker, year, kind, machines and
 models, media formats, artefact kinds, rights class and statement, suggested access, status, repository,
-trust level. Served as static shards plus an optional query API. Restricted material is never harvested.
+trust level, and `holding: reference` for reference packs. Served as static shards plus an optional query
+API. Only openly published material is harvested; restricted material never is.
 
 ### 12.6 Abuse and takedown
 
 Repositories accept a content policy (no host malware, no personal data beyond credits, no knowingly
 unlawful material, truthful rights statements, restricted material never on open endpoints). Takedown
-requests go to the maintainer first; the stewards act when the maintainer does not answer in a stated
-time or the content is plainly unlawful. The registry can delist a pack, namespace or repository (a
+requests go to the maintainer first, and the stewards are informed at the same time; the stewards act when
+the maintainer does not answer in a stated time or the content is plainly unlawful. The registry can delist a pack, namespace or repository (a
 record with a reason code and date) and lower a trust level; it cannot delete third-party bytes. Hosts
 propagate delistings with the next snapshot.
 
@@ -698,11 +780,14 @@ Typed failures: `not-found-or-not-allowed` (one answer, no existence oracle), `w
 https only (no mixed content); redirects at most 5, https only, to declared endpoints; size prompts and
 streaming to browser storage for large layers; back-off on 429/503. Fetching from third-party
 repositories needs CORS on those repositories (declared in `rml-repo.json`, checked by the registry's
-probe). A curating host may instead mirror everything it serves and keep its pages on its own origin.
+probe). A curating host may instead mirror everything it serves and keep its pages on its own origin. External
+layers (6.6) are fetched from their source where it allows CORS, dropped in by the user, or relayed by the
+host.
 
 ### 13.4 Restricted material
 
-A restricted layer is a hash without a location in an open manifest; a private repository is an
+A restricted layer never appears in an open manifest (6.5); the full manifest lives in a private
+repository, which is an
 `rml-index/1` tree behind authentication (bearer tokens, OAuth 2.0 device flow for native hosts,
 presigned URLs). Its registry record may be unlisted (namespace, identity proof and an auth endpoint;
 no harvested rows). Only hosts holding a credential resolve it, for users their policy allows.
@@ -766,9 +851,11 @@ documentation only** and record the documents they rely on (URL, version, retrie
   minor changes need one conforming implementation and vectors; major changes two independent
   implementations.
 - **Stewards:** the founding maintainers until further maintainers join; then a steering group with one
-  seat per active P2+ maintainer, lazy consensus; disputes over namespaces decided by the stewards with
+  seat per active registered publisher, lazy consensus; disputes over namespaces decided by the stewards with
   logged records. Details in GOVERNANCE.md.
 - **Registries:** additions by pull request with a published reference; ids never reused.
+- **Reference implementation:** a Rust core first (validator, library, CLI); browser use from the same
+  core (for example a WASM build). A second, independent implementation is needed for a major version.
 - **Neutrality:** the standard names no implementation, institution or host; examples use the `example`
   namespace and generic machines.
 
@@ -805,8 +892,8 @@ documentation only** and record the documents they rely on (URL, version, retrie
 - **No per-pack signatures**: packs and RMLc are unsigned; integrity by digest pins; **attestations only
   by attesting hosts**; the **registry snapshot is unsigned and hash-pinned** (hosts pin the digest they
   last saw and compare a changed one).
-- A lossless re-encoding does not count as the original (`original: at-source` where the original is
-  still at its source).
+- A lossless re-encoding does not count as the original (where the original stays at its source, it is
+  an external layer, 6.6).
 - Explicit default start per machine; automatic choice only as an opt-in.
 - Versions track the layer set; a revision counter for metadata; locks pin digests.
 - `rml:` URIs, `web+rml:` handlers, https link forms.
@@ -817,43 +904,48 @@ documentation only** and record the documents they rely on (URL, version, retrie
   download; launch kits only where every layer may be downloaded; no third-party option where no download
   would be offered.
 
-### 18.1a Taken (29 Nov 2026, operator questionnaire; issues #1, #2, #3, #14, #15)
+### 18.1a Taken (29 Nov 2026, concept review by questionnaire)
 
-- **N1 — schema `$id`:** `https://retro-media-library.github.io/rml/schema/…` as the stable interim.
-  A dedicated neutral domain follows later; the interim ids then stay valid as aliases.
-- **N2 — registry data licence:** CC0 1.0.
-- **N3 — steering:** the founding maintainers act as stewards. Then each active P2+ maintainer gets
-  one steering seat, with lazy consensus (as in GOVERNANCE.md).
-- **Q25 — reference implementation order:** **Rust core first** (option b; the concept recommended
-  JS first). Browser and JS use comes later from the same core (for example a WASM build).
-- **R2 — registry public name:** **RML Registry**.
+Each decision is recorded on its issue; "rec." marks where the decision differs from the earlier recommendation.
+
+| Id | Issue | Decision | Where |
+|---|---|---|---|
+| N1 | #1 | Schema `$id` under `https://retro-media-library.github.io/rml/schema/…` as the stable interim; a dedicated neutral domain later, interim ids kept as aliases | 4.2 |
+| N2 | #2 | Registry data CC0 1.0 | 12.2, 16 |
+| N3 | #3 | Founding maintainers as stewards, then one seat per active registered publisher, lazy consensus | 16 |
+| N4 | #4 | The organisation operates the RML Registry (static files, CI); transferable to a foundation later | 12.2 |
+| Q7 | #5 | Two trees only: `original/` and `processed/`; the process kind says restoration or derivation (≠ rec.) | 6.1 |
+| Q12s | #6 | No default suggested access, for originals or anything else (≠ rec.) | 7 |
+| Q17 | #8 | Sparse index, one file per pack, pinned by `snapshot.json` | 10.1 |
+| Q18 | #9 | IPFS CIDs only as location hints via https gateways | 10.2 |
+| Q20 | #10 | Restricted layers never appear in an open manifest; the full manifest only in the private repository (≠ rec.) | 6.5, 13.4 |
+| Q21 | #11 | Private repositories: bearer tokens, OAuth 2.0 device flow, presigned URLs | 13.4 |
+| Q24 | #13 | Chunk lists required over 64 MiB for range reads from a foreign source | 10.3 |
+| Q25 | #14 | Rust core first; browser use from the same core (≠ rec.) | 16 |
+| R2 | #15 | Public name "RML Registry" | 12 |
+| R3 | #16 | Self-service registration, auto-merged when CI checks pass | 12.4 |
+| R4 | #17 | Any one of DNS TXT, well-known, code-host organisation; DNS or well-known for higher classes | 12.4 |
+| R6 | #18 | The registry sets only `registered`; `reviewed`/`endorsed` per curating host | 11.5 |
+| R7 | #19 | Search harvests openly published material only | 12.5 |
+| R8 | #20 | Takedown: maintainer first, stewards informed at the same time; stewards act on no answer or plainly unlawful content | 12.6 |
+| C4 | #21 | No safety classes; what an RMLc may change is host policy; for unverified sources the host must decide and should show what will be applied (≠ rec.) | 9.4, 11.4 |
+| C5 | #22 | RMLc target a semver range within one major of the description; exact pin optional | 9.3 |
+| C6 | #23 | Description ids are not a checked contract; ranges are a convention (ids should stay stable within a major); unknown ids still refuse at apply time (≠ rec.) | 9.1, 9.5 |
+| C9 | #24 | Fragments as `key=value` pairs; a bare `#name` is an artefact | 9.8, 13.1 |
+| C12 | #25 | Components from another project's library allowed when the machine's emulator project vouches for it (≠ rec.) | 9.6 |
+| U6 | #27 | Moot under Q20: the browser shows the manifest it may read | 6.5 |
+| F1 | #29 | `rml.json` is the source of truth; `rml.yaml` only builder input; readers never parse YAML | 4.2 |
+| F2 | #30 | `redacted` layer state for lawful removal; append-only originals except with a redaction record | 5, 6.1 |
+| F3 | #31 | Observations per (version, rev); all revs of a version share the layer list | 5, 10.1, 11.2 |
+| F4 | #32 | Host-qualified user references `rml:user/<host-id>/<account>/…`; `user` reserved | 9.7, 12.4 |
+| F5 | #33 | Conformance classes by name; principles numbered 1–9; decision ids only in issues | 2, 4.3 |
+| F6 | #34 | Layer set = all non-retired layers; version-bump rules as in section 5 | 5 |
+| F7 | — | External layers with described sources; reference packs (`holding: reference`); browser fetch direct, by user drop-in or relayed by the host; keeping a copy is the user's decision; `source-drift` flagged by the registry | 6.6 |
 
 ### 18.2 Open
 
-
-Ids as in the combined concept, plus N1–N4 for the project itself. Decided items have moved to 18.1a.
-
-| # | Question | Options | Recommendation |
-|---|---|---|---|
-| N4 | Who operates the reference registry | (a) the project's organisation (static files, CI), transferable to a neutral foundation later; (b) a foundation from day one | (a) (replaces R1) |
-| Q7 | Restored/derived rule | (a) "would a better tool give a different result"; (b) two trees only | (a) |
-| Q12s | Default suggested access for `original/` | (a) `download: authorised`, view as the pack; (b) no default | (a) |
-| Q15 | Leases for offline copies of run-only/restricted layers | (a) leases; (b) no offline copies; (c) no expiry | (a) |
-| Q17 | Index format | (a) sparse per pack; (b) one file | (a) |
-| Q18 | IPFS | (a) CIDs as hints via gateways; (b) full nodes; (c) none | (a) |
-| Q20 | Show restricted layers' existence | (a) per pack, `hide-restricted` default for sensitive classes; (b) never; (c) always | (a) |
-| Q21 | Private repository authentication | (a) bearer tokens, OAuth device flow, presigned URLs; (b) brokered only | (a) |
-| Q22 | Wallet portability | (a) `wallet.json` of references; (b) none | (a) |
-| Q24 | Chunk hashes | (a) required over 64 MiB for range reads from foreign sources; (b) always; (c) none | (a) |
-| R3 | Registration mode | (a) self-service auto-merge for `registered`; (b) all reviewed | (a) |
-| R4 | Identity proofs | (a) any one of DNS, well-known, code-host org; DNS or well-known for higher levels; (b) DNS only | (a) |
-| R6 | Who assigns trust | (a) registry `registered` only, hosts assign `reviewed`/`endorsed`; (b) registry assigns all | (a) |
-| R7 | Search scope | (a) openly published rows only; (b) also titles of restricted material | (a) |
-| R8 | Takedown procedure | (a) maintainer first with a stated response time, then stewards, logged delistings; (b) stewards directly | (a) |
-| C4 | Safety classes in machine descriptions | (a) yes, with defaults; (b) none | (a) |
-| C5 | RMLc targeting | (a) a range within a major, exact pin optional; (b) exact only | (a) |
-| C6 | Machine-description ids as a checked contract | (a) yes, aliases for renames; (b) no | (a) |
-| C9 | Fragment syntax | (a) `key=value` pairs, bare name = artefact; (b) path segments | (a) |
-| C12 | Components from other component libraries in one machine | (a) not in this major; (b) allowed when the emulator project vouches | (a) |
-| U2 | Where the reference browser lives | (a) beside the registry under the organisation; (b) elsewhere | (a) |
-| U6 | Browser shows lineage of restricted layers | (a) as the pack declares (Q20); (b) never | (a) |
+| Id | Issue | Question | Options | Recommendation |
+|---|---|---|---|---|
+| Q15 | #7 | Offline copies of run-only/restricted layers | (a) leases renewed online; (b) no offline copies; (c) no expiry | (a) |
+| Q22 | #12 | Wallet portability | (a) `wallet.json` of references; (b) none | (a) |
+| U2 | #26 | Where the reference browser lives | (a) beside the registry under the organisation; (b) elsewhere | (a) |

@@ -4,7 +4,7 @@
 
 RML is an open standard for preserving and sharing historic media and software: disk, tape, card, ROM
 and flux images, scans of manuals and photos of the objects. An RML pack keeps the **originals**
-untouched, keeps every **restored** and **derived** version beside them with a recorded **lineage**,
+untouched, keeps every **processed** version (restorations, conversions) beside them with a recorded **lineage**,
 and says how to **start** it in an emulator. Packs are plain folders; repositories are static files any
 web server, git host, object store or USB stick can carry; integrity comes from content hashes.
 
@@ -14,7 +14,7 @@ web server, git host, object store or USB stick can carry; integrity comes from 
 
 | Part | Document |
 |---|---|
-| Pack format: originals / restored / derived, lineage, identifiers, versions | `spec/core.md` |
+| Pack format: originals / processed layers, external layers, lineage, identifiers, versions | `spec/core.md` |
 | Running: default start, autostart steps, QA | `spec/run.md` |
 | RMLc: remote media library configurations, machine descriptions | `spec/config.md` |
 | Repositories: `rml-index/1`, backends, mirrors, archives | `spec/repo.md` |
