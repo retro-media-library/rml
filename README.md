@@ -55,7 +55,7 @@ rml/
 
 - Specification text (`spec/`, `docs/concept.md`): **CC BY 4.0**.
 - Code, schemas, registries, examples, validator, adapters, browser: **MIT OR Apache-2.0**.
-- Registry data (`registry/`): to be decided (proposed CC0 1.0).
+- Registry data (`registry/`): CC0 1.0.
 
 ## Contributing
 

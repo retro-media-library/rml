@@ -761,7 +761,7 @@ documentation only** and record the documents they rely on (URL, version, retrie
 - **Repository:** `github.com/retro-media-library/rml` (organisation `retro-media-library`), public from
   day one; layout in README.md.
 - **Licences:** specification text CC BY 4.0; schemas, validator, examples, reference tools and adapters
-  MIT OR Apache-2.0; registry data under a dedicated licence (open decision N2).
+  MIT OR Apache-2.0; registry data under CC0 1.0 (decision N2).
 - **Changes:** RML change proposals (motivation, change, compatibility, vectors) in the repository;
   minor changes need one conforming implementation and vectors; major changes two independent
   implementations.
@@ -817,16 +817,24 @@ documentation only** and record the documents they rely on (URL, version, retrie
   download; launch kits only where every layer may be downloaded; no third-party option where no download
   would be offered.
 
+### 18.1a Taken (29 Nov 2026, operator questionnaire; issues #1, #2, #3, #14, #15)
+
+- **N1 — schema `$id`:** `https://retro-media-library.github.io/rml/schema/…` as the stable interim.
+  A dedicated neutral domain follows later; the interim ids then stay valid as aliases.
+- **N2 — registry data licence:** CC0 1.0.
+- **N3 — steering:** the founding maintainers act as stewards. Then each active P2+ maintainer gets
+  one steering seat, with lazy consensus (as in GOVERNANCE.md).
+- **Q25 — reference implementation order:** **Rust core first** (option b; the concept recommended
+  JS first). Browser and JS use comes later from the same core (for example a WASM build).
+- **R2 — registry public name:** **RML Registry**.
+
 ### 18.2 Open
 
 
-Ids as in the combined concept, plus N1–N4 for the project itself.
+Ids as in the combined concept, plus N1–N4 for the project itself. Decided items have moved to 18.1a.
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
-| N1 | Schema `$id` domain | (a) a dedicated neutral domain; (b) `retro-media-library.github.io/rml/schema/…` | (a) when available; (b) as a stable interim |
-| N2 | Licence of registry data | (a) CC0 1.0 (facts); (b) CC BY 4.0 | (a) |
-| N3 | Founding stewards and steering model | (a) founding maintainers, then one seat per active P2+ maintainer, lazy consensus; (b) a single editor | (a) |
 | N4 | Who operates the reference registry | (a) the project's organisation (static files, CI), transferable to a neutral foundation later; (b) a foundation from day one | (a) (replaces R1) |
 | Q7 | Restored/derived rule | (a) "would a better tool give a different result"; (b) two trees only | (a) |
 | Q12s | Default suggested access for `original/` | (a) `download: authorised`, view as the pack; (b) no default | (a) |
@@ -837,8 +845,6 @@ Ids as in the combined concept, plus N1–N4 for the project itself.
 | Q21 | Private repository authentication | (a) bearer tokens, OAuth device flow, presigned URLs; (b) brokered only | (a) |
 | Q22 | Wallet portability | (a) `wallet.json` of references; (b) none | (a) |
 | Q24 | Chunk hashes | (a) required over 64 MiB for range reads from foreign sources; (b) always; (c) none | (a) |
-| Q25 | Reference implementation order | (a) JS validator/CLI first, Rust core later with the JS one as oracle; (b) Rust first | (a) |
-| R2 | Registry public name | a neutral name under the organisation | — |
 | R3 | Registration mode | (a) self-service auto-merge for `registered`; (b) all reviewed | (a) |
 | R4 | Identity proofs | (a) any one of DNS, well-known, code-host org; DNS or well-known for higher levels; (b) DNS only | (a) |
 | R6 | Who assigns trust | (a) registry `registered` only, hosts assign `reviewed`/`endorsed`; (b) registry assigns all | (a) |
